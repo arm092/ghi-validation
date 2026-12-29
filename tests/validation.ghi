@@ -9,36 +9,36 @@ import testing "go:testing"
 
 func TestRequestJournalValuesAndInclusiveBounds(t *testing.T) {
 	check := new Validator()
-	check.RequiredText("title", "Հայ🙂")
-	check.TextLength("title", "Հայ🙂", 4, 4)
-	check.OneOf("status", "open", []string{
+	check.requiredText("title", "Հայ🙂")
+	check.textLength("title", "Հայ🙂", 4, 4)
+	check.oneOf("status", "open", []string{
 		"open",
 		"in_progress",
 		"resolved",
 	})
-	check.IntRange("offset", 0, 0, math.MaxInt)
-	check.IntRange("page", 1, 1, 10000)
-	check.IntRange("per_page", 100, 1, 100)
-	check.NumberRange("rating", 0.5, 0.5, 1.0)
-	check.NumberRange("upper_rating", 1.0, 0.5, 1.0)
-	check.TextLength("optional", "", 0, 0)
-	if !check.Valid() || len(check.Errors()) != 0 {
+	check.intRange("offset", 0, 0, math.MaxInt)
+	check.intRange("page", 1, 1, 10000)
+	check.intRange("per_page", 100, 1, 100)
+	check.numberRange("rating", 0.5, 0.5, 1.0)
+	check.numberRange("upper_rating", 1.0, 0.5, 1.0)
+	check.textLength("optional", "", 0, 0)
+	if !check.valid() || len(check.errors()) != 0 {
 		t.Fatal("valid request values failed")
 	}
 }
 
 func TestViolationsAggregateByFieldAndCallOrder(t *testing.T) {
 	check := new Validator()
-	check.RequiredText("title", " ")
-	check.TextLength("title", " ", 2, 10)
-	check.OneOf("status", "unknown", []string{
+	check.requiredText("title", " ")
+	check.textLength("title", " ", 2, 10)
+	check.oneOf("status", "unknown", []string{
 		"open",
 		"closed",
 	})
-	check.IntRange("page", 0, 1, 100)
-	check.IntRange("per_page", 101, 1, 100)
-	errors := check.Errors()
-	if check.Valid() || len(errors) != 5 {
+	check.intRange("page", 0, 1, 100)
+	check.intRange("per_page", 101, 1, 100)
+	errors := check.errors()
+	if check.valid() || len(errors) != 5 {
 		t.Fatal("violations were not aggregated")
 	}
 	fields := []string{
@@ -56,77 +56,77 @@ func TestViolationsAggregateByFieldAndCallOrder(t *testing.T) {
 		"max_value",
 	}
 	for i, error := range errors {
-		if error.Field() != fields[i] || error.Code() != codes[i] {
+		if error.getField() != fields[i] || error.getCode() != codes[i] {
 			t.Fatal("violation order or metadata changed")
 		}
 	}
-	if len(check.ForField("title")) != 2 || len(check.ForField("missing")) != 0 {
+	if len(check.forField("title")) != 2 || len(check.forField("missing")) != 0 {
 		t.Fatal("field grouping failed")
 	}
 }
 
 func TestUnicodeLengthUsesCodePointsAndPreservesWhitespace(t *testing.T) {
 	check := new Validator()
-	check.TextLength("emoji", "🙂", 1, 1)
-	check.TextLength("combining", "e\u0301", 2, 2)
-	check.RequiredText("title", "  x  ")
-	if !check.Valid() {
+	check.textLength("emoji", "🙂", 1, 1)
+	check.textLength("combining", "e\u0301", 2, 2)
+	check.requiredText("title", "  x  ")
+	if !check.valid() {
 		t.Fatal("Unicode length used bytes or trimmed content")
 	}
-	check.TextLength("too_short", "Հայ🙂", 5, 6)
-	check.TextLength("too_long", "Հայ🙂", 0, 3)
-	check.TextLength("spaces", "  x  ", 0, 1)
-	if len(check.Errors()) != 3 || check.ForField("too_long") [0].Code() != "max_length" {
+	check.textLength("too_short", "Հայ🙂", 5, 6)
+	check.textLength("too_long", "Հայ🙂", 0, 3)
+	check.textLength("spaces", "  x  ", 0, 1)
+	if len(check.errors()) != 3 || check.forField("too_long") [0].getCode() != "max_length" {
 		t.Fatal("Unicode limits failed")
 	}
 }
 
 func TestRequiredTextHandlesUnicodeWhitespace(t *testing.T) {
 	check := new Validator()
-	check.RequiredText("empty", "")
-	check.RequiredText("space", "\t\n\u2003")
-	check.RequiredText("value", "\u2003x\u2003")
-	if len(check.Errors()) != 2 {
+	check.requiredText("empty", "")
+	check.requiredText("space", "\t\n\u2003")
+	check.requiredText("value", "\u2003x\u2003")
+	if len(check.errors()) != 2 {
 		t.Fatal("required text whitespace semantics failed")
 	}
 }
 
 func TestAllowedValuesAreExactAndIndependentOfRequired(t *testing.T) {
 	check := new Validator()
-	check.OneOf("empty", "", []string{
+	check.oneOf("empty", "", []string{
 		"",
 		"open",
 	})
-	check.OneOf("duplicate", "open", []string{
+	check.oneOf("duplicate", "open", []string{
 		"open",
 		"open",
 	})
-	check.OneOf("case", "Open", []string{
+	check.oneOf("case", "Open", []string{
 		"open",
 	})
-	check.OneOf("space", " open ", []string{
+	check.oneOf("space", " open ", []string{
 		"open",
 	})
-	if len(check.Errors()) != 2 {
+	if len(check.errors()) != 2 {
 		t.Fatal("allowed values were normalized or empty value was implicitly required")
 	}
 }
 
 func TestIntegerRangeDoesNotConvertThroughFloatingPoint(t *testing.T) {
 	check := new Validator()
-	check.IntRange("lower", - 5, - 5, 5)
-	check.IntRange("upper", 5, - 5, 5)
-	check.IntRange("below", - 6, - 5, 5)
-	check.IntRange("above", 6, - 5, 5)
-	if len(check.Errors()) != 2 {
+	check.intRange("lower", - 5, - 5, 5)
+	check.intRange("upper", 5, - 5, 5)
+	check.intRange("below", - 6, - 5, 5)
+	check.intRange("above", 6, - 5, 5)
+	if len(check.errors()) != 2 {
 		t.Fatal("inclusive integer range failed")
 	}
 	if strconv.IntSize == 64 {
 		wide := int64(9007199254740993)
 		value := int(wide)
-		check.IntRange("large_valid", value, value, value)
-		check.IntRange("large_invalid", value + 1, value, value)
-		if len(check.ForField("large_valid")) != 0 || len(check.ForField("large_invalid")) != 1 {
+		check.intRange("large_valid", value, value, value)
+		check.intRange("large_invalid", value + 1, value, value)
+		if len(check.forField("large_valid")) != 0 || len(check.forField("large_invalid")) != 1 {
 			t.Fatal("large integer precision was lost")
 		}
 	}
@@ -134,17 +134,17 @@ func TestIntegerRangeDoesNotConvertThroughFloatingPoint(t *testing.T) {
 
 func TestNumberRangeRejectsNonFiniteValues(t *testing.T) {
 	check := new Validator()
-	check.NumberRange("low", - 1.5, - 1.0, 1.0)
-	check.NumberRange("high", 1.5, - 1.0, 1.0)
-	check.NumberRange("nan", math.NaN(), - 1.0, 1.0)
-	check.NumberRange("positive_inf", math.Inf(1), - 1.0, 1.0)
-	check.NumberRange("negative_inf", math.Inf(- 1), - 1.0, 1.0)
-	errors := check.Errors()
-	if len(errors) != 5 || errors[0].Code() != "min_value" || errors[1].Code() != "max_value" {
+	check.numberRange("low", - 1.5, - 1.0, 1.0)
+	check.numberRange("high", 1.5, - 1.0, 1.0)
+	check.numberRange("nan", math.NaN(), - 1.0, 1.0)
+	check.numberRange("positive_inf", math.Inf(1), - 1.0, 1.0)
+	check.numberRange("negative_inf", math.Inf(- 1), - 1.0, 1.0)
+	errors := check.errors()
+	if len(errors) != 5 || errors[0].getCode() != "min_value" || errors[1].getCode() != "max_value" {
 		t.Fatal("number range failed")
 	}
 	for i := 2; i < len(errors); i++ {
-		if errors[i].Code() != "invalid_number" {
+		if errors[i].getCode() != "invalid_number" {
 			t.Fatal("non-finite number was accepted")
 		}
 	}
@@ -152,23 +152,23 @@ func TestNumberRangeRejectsNonFiniteValues(t *testing.T) {
 
 func TestInvalidUTF8HasStableViolation(t *testing.T) {
 	check := new Validator()
-	check.TextLength("title", string([]byte{
+	check.textLength("title", string([]byte{
 		0xff,
 	}), 0, 10)
-	if len(check.Errors()) != 1 || check.Errors() [0].Code() != "invalid_utf8" {
+	if len(check.errors()) != 1 || check.errors() [0].getCode() != "invalid_utf8" {
 		t.Fatal("invalid UTF-8 was counted as valid text")
 	}
 }
 
 func TestErrorSnapshotsCannotMutateValidator(t *testing.T) {
 	check := new Validator()
-	check.RequiredText("title", "")
-	first := check.Errors()
+	check.requiredText("title", "")
+	first := check.errors()
 	first[0] = new Violation("other", "other")
-	group := check.ForField("title")
+	group := check.forField("title")
 	group[0] = new Violation("other", "other")
-	check.IntRange("page", 0, 1, 100)
-	if len(first) != 1 || check.Errors() [0].Field() != "title" || len(check.ForField("title")) != 1 {
+	check.intRange("page", 0, 1, 100)
+	if len(first) != 1 || check.errors() [0].getField() != "title" || len(check.forField("title")) != 1 {
 		t.Fatal("returned slice exposed internal state")
 	}
 }
@@ -177,64 +177,64 @@ func TestInvalidRuleConfigurationDoesNotBecomeInputError(t *testing.T) {
 	check := new Validator()
 	caught := 0
 	try {
-		check.TextLength("title", "x", - 1, 10)
+		check.textLength("title", "x", - 1, 10)
 	} catch err ConfigError {
 		caught++
 	}
 	try {
-		check.TextLength("title", "x", 10, 1)
+		check.textLength("title", "x", 10, 1)
 	} catch err ConfigError {
 		caught++
 	}
 	try {
-		check.OneOf("status", "open", []string{})
+		check.oneOf("status", "open", []string{})
 	} catch err ConfigError {
 		caught++
 	}
 	try {
-		check.IntRange("page", 1, 10, 1)
+		check.intRange("page", 1, 10, 1)
 	} catch err ConfigError {
 		caught++
 	}
 	try {
-		check.NumberRange("rating", 1.0, math.NaN(), 10.0)
+		check.numberRange("rating", 1.0, math.NaN(), 10.0)
 	} catch err ConfigError {
 		caught++
 	}
 	try {
-		check.NumberRange("rating", 1.0, 0.0, math.Inf(1))
+		check.numberRange("rating", 1.0, 0.0, math.Inf(1))
 	} catch err ConfigError {
 		caught++
 	}
 	try {
-		check.NumberRange("rating", 1.0, 10.0, 0.0)
+		check.numberRange("rating", 1.0, 10.0, 0.0)
 	} catch err ConfigError {
 		caught++
 	}
 	try {
-		check.RequiredText(" ", "x")
+		check.requiredText(" ", "x")
 	} catch err ConfigError {
 		caught++
 	}
-	if caught != 8 || !check.Valid() {
+	if caught != 8 || !check.valid() {
 		t.Fatal("rule configuration errors were lost or added as violations")
 	}
 }
 
 func TestExplicitApplicationViolationUsesSameErrorBag(t *testing.T) {
 	check := new Validator()
-	check.Reject("title", "nul_character")
-	check.IntRange("limit", 0, 1, 100)
-	if len(check.Errors()) != 2 || check.ForField("title") [0].Code() != "nul_character" {
+	check.reject("title", "nul_character")
+	check.intRange("limit", 0, 1, 100)
+	if len(check.errors()) != 2 || check.forField("title") [0].getCode() != "nul_character" {
 		t.Fatal("custom application constraint was not aggregated")
 	}
 	failed := false
 	try {
-		check.Reject("title", " ")
+		check.reject("title", " ")
 	} catch err ConfigError {
 		failed = true
 	}
-	if !failed || len(check.Errors()) != 2 {
+	if !failed || len(check.errors()) != 2 {
 		t.Fatal("blank custom code was accepted")
 	}
 }

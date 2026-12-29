@@ -1,0 +1,9 @@
+namespace arm092.validation
+
+import strings "go:strings"
+
+private func validationField(field string) {
+	if strings.TrimSpace(field) == "" {
+		throw new ConfigError("Validation field must not be blank")
+	}
+}

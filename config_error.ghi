@@ -1,0 +1,7 @@
+namespace arm092.validation
+
+public class ConfigError extends Exception {
+	constructor(message string) {
+		parent(message)
+	}
+}

@@ -1,0 +1,18 @@
+namespace arm092.validation
+
+public class Violation {
+	private field string
+	private code string
+
+	constructor(field string, code string) {
+		this.field = field
+		this.code = code
+	}
+
+	public func getField() string {
+		return this.field
+	}
+	public func getCode() string {
+		return this.code
+	}
+}
