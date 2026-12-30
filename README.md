@@ -7,7 +7,7 @@ reflection, struct tags, automatic conversion, or global state.
 ## Install
 
 ```sh
-mojave add arm092/validation https://github.com/arm092/ghi-validation.git v0.2.0
+mojave add arm092/validation https://github.com/arm092/ghi-validation.git v0.2.1
 ```
 
 Requires Ghi 1.0.0. When upgrading from v0.1.0, switch method calls to lowerCamelCase.
@@ -91,3 +91,5 @@ ghi test -v .
 Tests live under `tests/`. They cover Unicode and invalid UTF-8, inclusive
 bounds, non-finite numbers, ordered aggregation, field grouping, snapshot
 isolation, and invalid configuration.
+
+Requires Mojave 1.0.0 and a compiler embedding Mojave 1.0.0 for named libraries.

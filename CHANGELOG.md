@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.2.1
+
+Declare the canonical library name required by Mojave 1.0.0.
+
 ## v0.2.0
 
 Validate text, numbers and allowed values and collect violations by field.
